@@ -1,0 +1,12 @@
+# Append this site block to /srv/proxy/Caddyfile; preserve existing sites.
+rechat.ksx.app {
+    encode zstd gzip
+    handle /api/* {
+        reverse_proxy rechat-api:3001 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        reverse_proxy rechat-web:8080
+    }
+}

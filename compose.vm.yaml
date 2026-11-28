@@ -1,0 +1,41 @@
+# Standalone VM configuration. Do not merge with the local compose.yaml.
+name: rechat
+services:
+  backend:
+    build: .
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3001
+      DATABASE_PATH: /app/data/rechat.sqlite
+      ALLOWED_ORIGINS: https://rechat.ksx.app
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+    volumes:
+      - rechat_data:/app/data
+    networks:
+      default:
+      web:
+        aliases:
+          - rechat-api
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+  frontend:
+    build: ../rechat-frontend
+    networks:
+      default:
+      web:
+        aliases:
+          - rechat-web
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+networks:
+  web:
+    external: true
+volumes:
+  rechat_data:
