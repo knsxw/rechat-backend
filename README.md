@@ -1,99 +1,210 @@
-# REChat backend
+# REChat Backend
 
-A question-answering backend with real email/password accounts, private saved chat history, and bilingual sample answers. Guest questions are not saved. No booking, payment, or other service actions are implemented.
+Backend API for **REChat**, a Thai/English question-answering assistant for RE senior services. It provides email/password accounts, cookie-based sessions, private chat history, and sample answers about RELY and ReConnect.
 
-## Run locally
+[Frontend repository](https://github.com/knsxw/rechat-frontend) · [API guide](docs/API.md) · [OpenAPI specification](docs/openapi.json) · [VM deployment guide](docs/VM-DEPLOYMENT.md)
 
-Requires Node.js **24 or newer** (uses built-in `node:sqlite`). There are no runtime npm dependencies.
+## Features
+
+- Guest question-answering without saving conversations.
+- Account registration, login, session lookup, and logout.
+- Persistent chat history with account ownership checks.
+- Conversation retrieval, deletion, and revision checks to prevent stale overwrites.
+- Thai and English sample responses.
+- Request validation, rate limits, health checks, and Docker deployment.
+
+**Current scope:** responses use deterministic sample content, not an LLM or RAG pipeline. The API does not perform bookings, payments, or other service actions. Audio transcription currently happens in the frontend through browser speech recognition; this backend has no transcription endpoint or OpenAI API dependency. Email verification, password reset, and account deletion are not implemented yet.
+
+## Technology
+
+| Component | Implementation |
+| --- | --- |
+| Runtime | Node.js 24+ with JavaScript ES modules |
+| HTTP server | Built-in `node:http` |
+| Database | SQLite through `node:sqlite`, with WAL enabled |
+| Password hashing | Salted scrypt through `node:crypto` |
+| Sessions | Opaque cookie tokens; token hashes stored in SQLite |
+| Testing | Node.js built-in test runner |
+| Deployment | Docker Compose and Caddy reverse proxy |
+
+There are no third-party runtime dependencies. No AI API key is needed for the current sample-answer provider.
+
+## Quick start
+
+Install **Node.js 24 or newer**, then clone the repository:
 
 ```sh
-cd /Users/sasori/Desktop/ReChat/website/rechat-backend
+git clone https://github.com/knsxw/rechat-backend.git
+cd rechat-backend
 cp .env.example .env
 npm start
 ```
 
-The API runs at `http://127.0.0.1:3001`. In a second terminal:
+The server starts at `http://127.0.0.1:3001`. Database tables and the local `data/` directory are created automatically.
+
+Verify the API:
 
 ```sh
-cd /Users/sasori/Desktop/ReChat/website/rechat-frontend
+curl http://127.0.0.1:3001/api/health
+```
+
+```json
+{"status":"ok","answerMode":"sample"}
+```
+
+Use `npm run dev` for automatic server restarts during development.
+
+## Configuration
+
+Copy [.env.example](.env.example) to `.env` for local development. The `start` and `dev` scripts load it automatically.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | Bind address; Docker uses `0.0.0.0` |
+| `PORT` | `3001` | API listener port |
+| `DATABASE_PATH` | `./data/rechat.sqlite` | Persistent SQLite file |
+| `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated frontend origins, including scheme and port |
+| `COOKIE_SECURE` | `true` when `NODE_ENV=production`, otherwise `false` | Restrict session cookies to HTTPS; explicit values override the default |
+| `TRUST_PROXY` | `false` | Use the trusted proxy's `X-Real-IP` header for rate limiting |
+
+Use `COOKIE_SECURE=true` for HTTPS deployment. Enable `TRUST_PROXY` only behind a trusted proxy that overwrites `X-Real-IP`; do not expose that backend directly to the internet. Environment files and database files are excluded from Git.
+
+## API overview
+
+All paths below include the `/api` prefix.
+
+| Method | Endpoint | Authentication | Purpose |
+| --- | --- | --- | --- |
+| GET | `/api/health` | Public | API and database health |
+| GET | `/api/openapi.json` | Public | OpenAPI 3.1 specification |
+| GET | `/api/auth/me` | Public | Current user, or `null` for a guest |
+| POST | `/api/auth/register` | Public | Create an account and session |
+| POST | `/api/auth/login` | Public | Sign in |
+| POST | `/api/auth/logout` | Public | Revoke the current session |
+| POST | `/api/answers` | Public | Generate a sample answer without saving it |
+| GET | `/api/chats` | Required | List owned conversation summaries |
+| GET | `/api/chats/{id}` | Required | Read an owned conversation |
+| PUT | `/api/chats/{id}` | Required | Create or update an owned conversation |
+| DELETE | `/api/chats/{id}` | Required | Delete an owned conversation |
+
+Mutation requests require `X-Rechat-Request: 1`. Requests containing a body must use `Content-Type: application/json`. If an `Origin` header is supplied, it must match an allowed frontend origin. Cross-origin CORS access is not enabled; use the frontend's Vite proxy locally and Caddy in deployment.
+
+Example guest question:
+
+```sh
+curl http://127.0.0.1:3001/api/answers \
+  -H 'Content-Type: application/json' \
+  -H 'X-Rechat-Request: 1' \
+  -d '{"question":"What is RELY?","language":"en"}'
+```
+
+Use `"language":"th"` for Thai. See the [API guide](docs/API.md) for authentication examples, message schemas, revision handling, and error responses. Import [docs/openapi.json](docs/openapi.json) into an OpenAPI-compatible tool to explore the contract.
+
+## Run with the frontend
+
+Keep both repositories in the same parent directory:
+
+```text
+rechat/
+├── rechat-backend/
+└── rechat-frontend/
+```
+
+If the backend is already cloned, run from its parent directory:
+
+```sh
+git clone https://github.com/knsxw/rechat-frontend.git
+cd rechat-frontend
 npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173` or `http://127.0.0.1:5173`. Vite proxies `/api` to the backend. Use `npm run dev` in the backend for automatic restarts.
+Keep the backend running in a separate terminal. Open `http://localhost:5173`; Vite forwards `/api` requests to `http://127.0.0.1:3001`. See the [frontend README](https://github.com/knsxw/rechat-frontend#readme) for UI and microphone setup.
 
-## Run both with Docker
+## Docker
 
-Docker Desktop / Docker Engine with Compose must be running. Keep the two repositories next to one another:
+### Local full stack
 
-```text
-website/
-  rechat-backend/    # compose.yaml lives here
-  rechat-frontend/
-```
-
-From this directory:
+With Docker Engine/Desktop and Docker Compose installed, and both repositories checked out as siblings, run from the backend directory:
 
 ```sh
 docker compose up --build -d
 docker compose ps
 ```
 
-Open **http://localhost:8088**. Caddy serves the compiled React app and proxies `/api/*` to the backend. The backend port is internal to Docker; SQLite is stored in the named `rechat_data` volume. Containers restart automatically and have health checks.
+Open **http://localhost:8088**. The frontend container serves the built app through Caddy and proxies API requests to the backend. The backend port is internal to Docker, and SQLite persists in the Compose-managed `rechat_data` volume.
 
 ```sh
 docker compose logs -f
-docker compose down            # retains accounts and history
+docker compose down
 ```
 
-`docker compose down -v` also deletes the database volume and all accounts/chats. Do not use it when you need that data.
+Normal shutdown retains accounts and history. **`docker compose down -v` deletes the database volume.**
 
-The Compose file is a local deployment bound to loopback HTTP. For public deployment, configure HTTPS at the ingress, set `COOKIE_SECURE=true`, set `ALLOWED_ORIGINS` to the exact HTTPS frontend origin, and adjust the ingress/network bindings. Do not expose the backend directly with `TRUST_PROXY=true`. The provided Caddy route overwrites `X-Real-IP`; only trust that private proxy.
+To change the local port, also update the allowed origins:
 
-To change the local port, set both `WEB_PORT` and `ALLOWED_ORIGINS`, for example `WEB_PORT=8090 ALLOWED_ORIGINS=http://localhost:8090,http://127.0.0.1:8090 docker compose up -d`.
+```sh
+WEB_PORT=8090 \
+ALLOWED_ORIGINS=http://localhost:8090,http://127.0.0.1:8090 \
+docker compose up -d
+```
 
-## API documentation
+### VM behind an existing Caddy proxy
 
-- [Endpoint guide and examples](docs/API.md)
-- [OpenAPI 3.1 specification](docs/openapi.json), importable into Postman, Swagger Editor, or other OpenAPI tools.
-- Running specification: `GET /api/openapi.json` (for Docker: `http://localhost:8088/api/openapi.json`).
+[compose.vm.yaml](compose.vm.yaml) is a separate configuration for `https://rechat.ksx.app`. It expects an existing Docker network named `web`, publishes no host ports, and enables secure cookies. The existing edge Caddy routes API and frontend traffic using [deploy/rechat.caddy](deploy/rechat.caddy).
 
-## Configuration
+```sh
+docker compose -f compose.vm.yaml up --build -d --wait
+```
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `HOST` | `127.0.0.1` | Listener; Docker sets `0.0.0.0` |
-| `PORT` | `3001` | API port |
-| `DATABASE_PATH` | `./data/rechat.sqlite` | SQLite file; Docker uses `/app/data/rechat.sqlite` |
-| `ALLOWED_ORIGINS` | localhost and 127.0.0.1 on port 5173 | Comma-separated exact frontend origins |
-| `COOKIE_SECURE` | true in production; false otherwise | Secure cookie flag; local HTTP Compose explicitly uses false |
-| `TRUST_PROXY` | false | Trust private Caddy's overwritten `X-Real-IP` for rate limiting |
+Use this file on its own; do not merge it with the local `compose.yaml`. Follow the [VM deployment guide](docs/VM-DEPLOYMENT.md) for DNS, upload, proxy configuration, verification, and rollback. For another domain, update both the Caddy site address and `ALLOWED_ORIGINS` in the VM configuration.
 
-## Storage and authentication
+## Development and tests
 
-- SQLite WAL mode, foreign keys, prepared statements, schema version 1. The current schema is initialized automatically; future schema changes need explicit migrations.
-- Passwords use salted scrypt (`N=32768, r=8, p=1`, 64-byte result). Plaintext passwords are never stored.
-- Opaque random 256-bit session tokens; only SHA-256 token hashes are stored. Cookies are HttpOnly, SameSite=Lax, and expire after seven days. Login rotates the current session; logout revokes it.
-- Each chat belongs to one account. Other accounts receive 404 for its read/write/delete routes.
-- Revisions reject stale overwrites with 409. The frontend serializes saves; conflicted chats should be reopened before further editing.
-- Mutations require `X-Rechat-Request: 1` and an allowlisted browser Origin. Cross-origin CORS access is not enabled. Vite/Caddy keep browser traffic same-origin.
-- Request limit: 300/minute/IP. Registration/login additionally share 20 attempts/15 minutes/IP. Limits are in memory and reset on restart; a multi-instance deployment would need shared limits.
-- Chat bounds: 500 conversations/account; 200 messages/conversation; 8,000 characters/message; 1 MiB request limit. Question API limit: 2,000 characters.
-- Snapshot storage is user-owned conversation data, not an immutable audit log. Clients can edit submitted messages; the API does not certify message provenance.
-- Email verification, password reset, and account deletion are not included in this initial backend. Emails identify accounts but are not verified. The answer provider is sample content, not an LLM/RAG integration.
-- No old browser-demo accounts or history are automatically imported: those email labels were not authenticated.
-
-## Tests
+| Command | Purpose |
+| --- | --- |
+| `npm start` | Start the API |
+| `npm run dev` | Start with file watching |
+| `npm run check` | Check server JavaScript syntax |
+| `npm test` | Run backend integration tests |
 
 ```sh
 npm run check
 npm test
 ```
 
-Backend tests cover authentication, session revocation/expiry, password storage, ownership isolation, optimistic concurrency, persistence across restart, origin protection, validation, rate limiting, and the documentation endpoint. Frontend `npm test` starts isolated API/Vite test servers automatically, with an in-memory test database.
+Tests use isolated databases and cover password storage, session rotation/revocation/expiry, ownership isolation, concurrent saves, restart persistence, validation, origin protection, rate limiting, and the documentation endpoint. The frontend repository has separate browser integration tests that start an isolated backend.
 
-## Backup
+## Project structure
 
-Back up SQLite using its online backup facility, or stop the backend before copying the full data directory (including any WAL/SHM files). Copying only a live `.sqlite` file may lose recent writes. Store backups separately and test restoration. Never commit database files, `.env`, or session data.
+```text
+src/
+  server.js              Environment configuration and server lifecycle
+  app.js                 HTTP routes, authentication, validation, and SQLite storage
+  answers.js             Bilingual sample-answer provider
+tests/
+  api.test.js            Backend integration tests
+docs/
+  API.md                 Endpoint guide and examples
+  openapi.json           OpenAPI 3.1 specification
+  VM-DEPLOYMENT.md        Deployment instructions
+deploy/
+  rechat.caddy           Site block for the existing edge proxy
+.env.example             Local environment template
+Dockerfile               Backend container image
+compose.yaml             Local full-stack deployment
+compose.vm.yaml          Deployment behind an existing Caddy proxy
+```
 
-Implementation references: [Node crypto](https://nodejs.org/docs/latest-v24.x/api/crypto.html), [Node SQLite](https://nodejs.org/api/sqlite.html), [Caddy routing](https://caddyserver.com/docs/caddyfile/directives/handle).
+## Storage, limits, and operational notes
+
+- Passwords use salted scrypt (`N=32768`, `r=8`, `p=1`). Plaintext passwords are not stored.
+- Sessions use random 256-bit tokens; only SHA-256 hashes are stored. Cookies are HttpOnly, SameSite=Lax, and expire after seven days. Login rotates the current session; logout revokes it.
+- Chat access is scoped to the signed-in account. Revision mismatches return HTTP 409 rather than overwriting newer data.
+- Limits: 300 requests/minute/IP; registration and login share 20 attempts/15 minutes/IP. These limits are in memory and reset on restart.
+- Storage bounds: 500 conversations/account, 200 messages/conversation, 8,000 characters/message, and 1 MiB/request. Questions are limited to 2,000 characters.
+- Saved messages are client-submitted conversation snapshots, not an immutable audit log. Guest questions are not persisted by `/api/answers`.
+- SQLite schema version 1 is initialized automatically. Future schema changes need explicit migrations. Multiple API instances would also require a shared rate-limit strategy and a storage design appropriate for that deployment.
+- Old browser-demo accounts and history are not imported because their email labels were not authenticated.
+
+Back up SQLite using its online backup facility, or stop the backend before copying the full data directory, including any WAL/SHM files. Copying only a live `.sqlite` file can omit recent writes. Keep backups outside the deployment and verify restoration.
