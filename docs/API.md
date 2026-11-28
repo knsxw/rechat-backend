@@ -65,7 +65,7 @@ Generate a UUID v4 for the conversation. PUT `/chats/{id}` with `revision: 0` to
 }
 ```
 
-The response is `{ "chat": { "id", "title", "messages", "revision": 1, "updated" } }`. The server derives the title from the first user message (up to 65 characters). `updated` is a Unix timestamp in milliseconds. To update, submit the latest returned revision and the full message array. Revisions increment on each successful save. 409 means another update/deletion happened: fetch the current conversation and reconcile before resubmitting; do not silently overwrite.
+The response is `{ "chat": { "id", "title", "messages", "revision": 1, "updated" } }`. The server derives the title from the first user message (up to 65 characters). `updated` is the last new-user-message activity time in Unix milliseconds. Opening a chat, saving feedback, or completing an assistant response does not change its history position. To update, submit the latest returned revision and the full message array. Revisions increment on each successful save. 409 means another update/deletion happened: fetch the current conversation and reconcile before resubmitting; do not silently overwrite.
 
 Message IDs must be unique positive integers within the chat. Roles are `user` or `assistant`; topic and boolean feedback are optional. All snapshots are client-submitted account data, not trusted evidence of generated answers.
 

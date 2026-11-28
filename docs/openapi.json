@@ -1035,7 +1035,7 @@
           },
           "updated": {
             "type": "integer",
-            "description": "Unix timestamp in milliseconds"
+            "description": "Last new-user-message activity time in Unix milliseconds; reads, feedback, and assistant-only updates do not change it"
           },
           "revision": {
             "type": "integer",

@@ -377,7 +377,19 @@ export function createApp({
         const title = (
           messages.find((m) => m.role === "user")?.text || "Conversation"
         ).slice(0, 65);
-        const updated = Date.now();
+        // History reflects new user messages, not reads, feedback, or assistant completion.
+        const previousUserIds = new Set(
+          current
+            ? JSON.parse(current.messages)
+                .filter((m) => m.role === "user")
+                .map((m) => m.id)
+            : [],
+        );
+        const hasNewUserMessage = messages.some(
+          (m) => m.role === "user" && !previousUserIds.has(m.id),
+        );
+        const updated =
+          !current || hasNewUserMessage ? Date.now() : current.updated;
         const revision = body.revision + 1;
         db.prepare(
           "INSERT INTO chats VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title=excluded.title, messages=excluded.messages, revision=excluded.revision, updated=excluded.updated",

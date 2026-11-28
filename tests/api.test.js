@@ -328,3 +328,60 @@ test("secure cookies, duplicate registration, expired sessions, and API document
   assert.equal(spec.openapi, "3.1.0");
   assert.ok(spec.paths["/chats/{id}"]);
 });
+
+test("history activity changes only when a new user message is saved", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "rechat-order-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const databasePath = join(directory, "test.sqlite");
+  const { request, register } = await start(t, { databasePath });
+  const { cookie } = await register();
+  const a = randomUUID(),
+    b = randomUUID();
+  for (const id of [a, b])
+    await request(`/chats/${id}`, {
+      method: "PUT",
+      cookie,
+      body: { messages, revision: 0 },
+    });
+  const db = new DatabaseSync(databasePath);
+  db.prepare("UPDATE chats SET updated=? WHERE id=?").run(1000, a);
+  db.prepare("UPDATE chats SET updated=? WHERE id=?").run(2000, b);
+  db.close();
+  const read = await (await request(`/chats/${a}`, { cookie })).json();
+  assert.equal(read.chat.updated, 1000);
+  let revision = 1;
+  for (const snapshot of [
+    messages,
+    [messages[0], { ...messages[1], feedback: true }],
+    [...messages, { id: 3, role: "assistant", text: "More information" }],
+  ]) {
+    const result = await request(`/chats/${a}`, {
+      method: "PUT",
+      cookie,
+      body: { messages: snapshot, revision },
+    });
+    assert.equal(result.status, 200);
+    const { chat } = await result.json();
+    revision = chat.revision;
+    assert.equal(chat.updated, 1000);
+    assert.deepEqual(
+      (await (await request("/chats", { cookie })).json()).chats.map(
+        (c) => c.id,
+      ),
+      [b, a],
+    );
+  }
+  const result = await request(`/chats/${a}`, {
+    method: "PUT",
+    cookie,
+    body: {
+      messages: [...messages, { id: 4, role: "user", text: "Tell me more" }],
+      revision,
+    },
+  });
+  assert.ok((await result.json()).chat.updated > 2000);
+  assert.deepEqual(
+    (await (await request("/chats", { cookie })).json()).chats.map((c) => c.id),
+    [a, b],
+  );
+});
