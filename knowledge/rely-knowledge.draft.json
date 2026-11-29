@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "status": "draft_pending_client_review",
+  "extracted_at": "2026-11-29T15:04:20.694207+00:00",
+  "scope": "RELY Ride public service information only",
+  "ai_connected": false,
+  "approval": {
+    "approved_by": null,
+    "approved_at": null,
+    "rule": "No entry may be used by runtime until explicitly reviewed and approved. This file is not wired into the application."
+  },
+  "sources": [
+    {
+      "id": "source-1",
+      "url": "https://relyride.com/",
+      "http_status": 200,
+      "method": "direct HTTPS fetch; HTML script/style text excluded"
+    },
+    {
+      "id": "source-2",
+      "url": "https://relyride.com/about/",
+      "http_status": 200,
+      "method": "direct HTTPS fetch; HTML script/style text excluded"
+    },
+    {
+      "id": "source-3",
+      "url": "https://relyride.com/contact/",
+      "http_status": 200,
+      "method": "direct HTTPS fetch; HTML script/style text excluded"
+    }
+  ],
+  "entries": [
+    {
+      "id": "RELY-01",
+      "title": "Service overview",
+      "review_status": "candidate",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "RELY ให้บริการรถรับส่งส่วนตัวสำหรับผู้สูงอายุ พร้อมผู้ดูแล",
+      "answer_en": "RELY offers private transportation for older adults with caregiver support.",
+      "source_url": "https://relyride.com/",
+      "source_excerpt": "บริการรถรับส่งส่วนตัวสำหรับผู้สูงอายุเพื่อการเดินทางที่ไร้กังวล",
+      "review_note": "Confirm the current service description and eligibility; no minimum age is published."
+    },
+    {
+      "id": "RELY-02",
+      "title": "Trip purposes",
+      "review_status": "candidate",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "รองรับการเดินทางไปโรงพยาบาล ทำบุญ ท่องเที่ยว พบเพื่อน ซื้อของ และไปธนาคาร",
+      "answer_en": "The site describes trips to hospitals, temples, leisure destinations, social visits, shopping and banks.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "เมื่อหลายปีก่อน ขณะที่ผมอยู่ในช่วงอายุ 50 ต้นๆ ผมต้องเผชิญกับความท้าทายในการดูแล คุณพ่อคุณแม่วัยกว่า 80 ปี รวมถึงญาติผู้ใหญ่ที่มีอายุเกือบ 90 ปี ซึ่งเริ่มมีข้อจำกัดในการดำเนินชีวิตประจำวัน เนื่องจากภาระงานประจำและการเดินทางที่หลีกเลี่ยงไม่ได้ ผมจึงรู้สึกกังวลทุกครั้งที่ต้องปล่อยให้ท่านอยู่ตามลำพัง หรือเมื่อต้องเดินทางไปโรงพยาบาลและติดต่อธุระต่างๆ ประสบการณ์นี้ ทำให้ผมตระหนักว่า ยังมีอีกหลายครอบครัวที่เผชิญความรู้สึกไม่แตกต่างกัน",
+      "review_note": "Transport to a hospital or bank does not imply medical treatment or authorization to conduct financial transactions."
+    },
+    {
+      "id": "RELY-03",
+      "title": "Caregiver assistance",
+      "review_status": "candidate",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "ผู้ดูแลผ่านการอบรม และช่วยพยุงขึ้นลงรถ รวมถึงจัดเก็บอุปกรณ์ช่วยเดิน",
+      "answer_en": "Trained caregivers help passengers enter and leave vehicles and store mobility aids.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "ทุกคนผ่านการอบรมหลักสูตรการดูแลและสื่อสารกับผู้สูงอายุ สามารถให้ความช่วยเหลือในการพยุงขึ้น-ลงรถ, การยกและจัดเก็บอุปกรณ์ช่วยเดิน (เช่น รถเข็น, ไม้เท้า) ได้อย่างถูกวิธี",
+      "review_note": "Do not describe caregivers as nurses or promise lifting, clinical care, or wheelchair-in-vehicle travel."
+    },
+    {
+      "id": "RELY-04",
+      "title": "Mobility equipment",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "เว็บไซต์กล่าวถึงการจัดเก็บรถเข็นและไม้เท้า แต่ไม่ได้ระบุข้อจำกัดของอุปกรณ์หรือรถที่รองรับ",
+      "answer_en": "The site mentions storing wheelchairs and walking sticks; equipment limits and vehicle accessibility are unspecified.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "ทุกคนผ่านการอบรมหลักสูตรการดูแลและสื่อสารกับผู้สูงอายุ สามารถให้ความช่วยเหลือในการพยุงขึ้น-ลงรถ, การยกและจัดเก็บอุปกรณ์ช่วยเดิน (เช่น รถเข็น, ไม้เท้า) ได้อย่างถูกวิธี",
+      "review_note": "Confirm foldable/non-foldable wheelchairs, ramp/lift availability, dimensions, weight limits and passenger transfer requirements."
+    },
+    {
+      "id": "RELY-05",
+      "title": "Tracking",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "เว็บไซต์ระบุว่าครอบครัวสามารถติดตามตำแหน่งการเดินทางได้แบบเรียลไทม์",
+      "answer_en": "The website states that families can track journeys in real time.",
+      "source_url": "https://relyride.com/",
+      "source_excerpt": "ปลอดภัยสูงสุดด้วยระบบติดตามรถแบบเรียลไทม์ให้ครอบครัวตรวจสอบได้",
+      "review_note": "Confirm whether tracking is live now and how customers access it. Do not invent an app download link."
+    },
+    {
+      "id": "RELY-06",
+      "title": "Advance booking and return wait",
+      "review_status": "candidate",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "เว็บไซต์ระบุว่าจองล่วงหน้าได้ และมีบริการเหมารอรับกลับ",
+      "answer_en": "The website describes advance booking and a wait-and-return service.",
+      "source_url": "https://relyride.com/",
+      "source_excerpt": "จองล่วงหน้าได้หลายวันทำให้วางแผนนัดหมายแพทย์ได้อย่างแม่นยำ",
+      "review_note": "Confirm minimum notice, waiting charges and availability. Never guarantee a booking slot."
+    },
+    {
+      "id": "RELY-07",
+      "title": "Website and LINE booking",
+      "review_status": "candidate",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "เว็บไซต์ระบุช่องทางจองผ่าน relyride.com และ LINE OA @relyride",
+      "answer_en": "The homepage lists relyride.com and LINE OA @relyride as booking channels.",
+      "source_url": "https://relyride.com/",
+      "source_excerpt": "จองผ่าน Line OA @relyride โดยมีเจ้าหน้าที่คอยบริการสำหรับผู้ไม่ถนัดจองผ่านเว็บไซต์",
+      "review_note": "These are website-listed channels, not tested booking integrations. The chatbot only explains the process."
+    },
+    {
+      "id": "RELY-08",
+      "title": "App, hotline and alternate domain",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า About กล่าวถึงแอป Hotline และ relyride.co.th ซึ่งต่างจากช่องทางในหน้าแรก",
+      "answer_en": "The About FAQ mentions an app, a hotline and relyride.co.th, unlike the homepage channels.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "เข้าไปที่เว็บไซต์ [www.relyride.co.th] เพื่อทำการจองและดูรายละเอียดเพิ่มเติม",
+      "review_note": "Confirm official channels. No hotline number or verified app-store link was found. Do not publish the alternate domain as an approved link."
+    },
+    {
+      "id": "RELY-09",
+      "title": "Package duration",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า FAQ ระบุแพ็กเกจ 4, 6 และ 8 ชั่วโมง",
+      "answer_en": "The FAQ lists 4-, 6- and 8-hour packages.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "จะแตกต่างกันไปตามแพ็คเกจที่เลือก คือ 4 ชม. 6 ชม. และ 8 ชม.",
+      "review_note": "Confirm current package names, prices, inclusions and effective date; no base prices were found in reviewed pages."
+    },
+    {
+      "id": "RELY-10",
+      "title": "Distance allowance and excess charge",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า FAQ ระบุระยะทางไปกลับรวมไม่เกิน 40 กิโลเมตร และส่วนเกินกิโลเมตรละ 20 บาท",
+      "answer_en": "The FAQ states a 40 km round-trip allowance and THB 20 per additional kilometre.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "คิดค่าบริการแบบเหมาจ่ายตามแพ็คเกจที่เลือก ครอบคลุมระยะทางไป-กลับไม่เกิน 40 กิโลเมตร หากเกินระยะทางที่กำหนด จะคิดค่าบริการเพิ่มกิโลเมตรละ 20 บาท",
+      "review_note": "Confirm applicability to each package, distance calculation, taxes, extra waiting, tolls and effective date. Do not calculate quotes yet."
+    },
+    {
+      "id": "RELY-11",
+      "title": "Service area",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า FAQ ระบุกรุงเทพมหานคร ปริมณฑล และจังหวัดหลักอื่น ๆ โดยไม่ได้แจกแจงจังหวัด",
+      "answer_en": "The FAQ mentions Bangkok, surrounding areas and other major provinces without a complete list.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "ทำได้ครับ! แม้ว่าปัจจุบันเราจะมุ่งเน้นการให้บริการในเขตกรุงเทพมหานครและปริมณฑล และจังหวัดหลัก",
+      "review_note": "Confirm exact pickup/drop-off coverage; do not infer nationwide coverage."
+    },
+    {
+      "id": "RELY-12",
+      "title": "Interprovincial travel",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า FAQ ระบุการเดินทางต่างจังหวัดแบบจองล่วงหน้า เหมารายวัน โดยไม่รวมค่าน้ำมันและค่าทางด่วน",
+      "answer_en": "The FAQ describes advance-booked interprovincial trips at a daily flat rate excluding fuel and tolls.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "อื่นๆ นอกจากนี้ เรายังมีบริการเดินทางไปต่างจังหวัด โดยเป็นการจองล่วงหน้าและคิดค่าบริการแบบเหมาจ่ายรายวัน ซึ่งไม่รวมค่าน้ำมันและค่าทางด่วน เพื่อความสะดวกในการวางแผน ท่านสามารถติดต่อ Hotline หรือที่ Line OA ของเราเพื่อแจ้งรายละเอียดการเดินทางและ ขอใบเสนอราคาพิเศษได้โดยตรงครับ",
+      "review_note": "Confirm whether this offer is current, destination limits and quotation process."
+    },
+    {
+      "id": "RELY-13",
+      "title": "Remote contact and no walk-ins",
+      "review_status": "candidate",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "เว็บไซต์ระบุว่าประสานงานทางไกล และไม่รับการติดต่อแบบ Walk-in สำนักงานใช้ติดต่องานเอกสาร",
+      "answer_en": "The site describes remote coordination, no walk-in visits, and an office for document-related contact.",
+      "source_url": "https://relyride.com/contact/",
+      "source_excerpt": "“เพื่อความปลอดภัยสูงสุดของข้อมูลผู้สูงวัย แพลตฟอร์มดำเนินงานระบบประสานงานระยะไกล (Remote Operations) และงดการรับติดต่อแบบ Walk-in ทุกกรณี ท่านสามารถติดต่อเจ้าหน้าที่ได้ทันทีผ่าน LINE OA และอีเมล”",
+      "review_note": "Do not direct customers to visit the office. Confirm wording before release."
+    },
+    {
+      "id": "RELY-14",
+      "title": "Contact hours",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า Contact แสดงจันทร์ถึงศุกร์ 08:30–18:00 แต่ส่วนท้ายหน้าแสดง Every Day",
+      "answer_en": "The Contact page shows Monday–Friday 08:30–18:00, while the footer says Every Day.",
+      "source_url": "https://relyride.com/contact/",
+      "source_excerpt": "Mon – Fri : 8:30 – 18:00",
+      "review_note": "Confirm office support hours versus ride operating hours, weekends, holidays and timezone. Booking dropdown times do not establish 24-hour service."
+    },
+    {
+      "id": "RELY-15",
+      "title": "Contact email",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า Contact แสดง contact@rerermmai.com/ โดยมีเครื่องหมาย / ต่อท้าย",
+      "answer_en": "The Contact page displays contact@rerermmai.com/ with a trailing slash.",
+      "source_url": "https://relyride.com/contact/",
+      "source_excerpt": "contact@rerermmai.com/",
+      "review_note": "Confirm contact@rerermmai.com before publishing a mailto link; do not silently treat the displayed malformed address as verified."
+    },
+    {
+      "id": "RELY-16",
+      "title": "Company and office",
+      "review_status": "candidate",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "เว็บไซต์ระบุบริษัท รีเริ่มใหม่ จำกัด และที่อยู่ถนนอิสรภาพ เขตบางกอกใหญ่ กรุงเทพมหานคร 10600",
+      "answer_en": "The website names บริษัท รีเริ่มใหม่ จำกัด and an office on Itsaraphap Road, Bangkok Yai, Bangkok 10600.",
+      "source_url": "https://relyride.com/contact/",
+      "source_excerpt": "บริษัท รีเริ่มใหม่ จำกัด (สำนักงานติดต่อเฉพาะงานเอกสาร)",
+      "review_note": "No street number or verified English legal name was found. Address is not a service coverage boundary or walk-in invitation."
+    },
+    {
+      "id": "RELY-17",
+      "title": "Brand relationship",
+      "review_status": "candidate",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า About อธิบายว่า RE เป็นแบรนด์หลัก RELY เป็นแบรนด์ย่อย และ Rely Ride เป็นบริการรถรับส่งเริ่มต้นของธุรกิจ",
+      "answer_en": "The About page describes RE as the main brand, RELY as a sub-brand, and Rely Ride as the initial transportation service.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "ความห่วงใยดังกล่าวเป็นจุดเริ่มต้นที่ทำให้ผมตัดสินใจก่อตั้งธุรกิจภายใต้ชื่อบริษัท “รีเริ่มใหม่” ซึ่งสะท้อนแนวคิดของการริเริ่มสิ่งใหม่ ๆ เพื่อให้ชีวิตกลับมาใกล้เคียงกับช่วงวัยหนุ่มสาวอีกครั้ง บริษัทใช้แบรนด์หลัก",
+      "review_note": "Do not infer that all planned RE ecosystem services are currently launched."
+    },
+    {
+      "id": "RELY-18",
+      "title": "Immediate booking",
+      "review_status": "needs_confirmation",
+      "approved": false,
+      "runtime_enabled": false,
+      "answer_th": "หน้า About ระบุว่าจองได้ทันทีหรือล่วงหน้า แต่ไม่ได้ยืนยันเวลารอหรือความพร้อมของรถ",
+      "answer_en": "The About FAQ mentions immediate and advance booking without confirmed waiting times or live vehicle availability.",
+      "source_url": "https://relyride.com/about/",
+      "source_excerpt": "สามารถจองได้ทันทีหรือล่วงหน้า ทำให้การวางแผนการเดินทางไปโรงพยาบาลหรือ",
+      "review_note": "Confirm whether same-day/immediate service is actually offered. Never promise instant dispatch."
+    }
+  ],
+  "missing_information": [
+    "Base prices, overtime, taxes, payment methods, deposits, cancellation/refund/no-show policies.",
+    "Exact geographic coverage, operating hours, minimum booking notice and availability.",
+    "Wheelchair accessibility, passenger capacity, companion allowance and baggage limits.",
+    "Caregiver qualifications, clinical-care boundaries and emergency suitability.",
+    "Official app links, live tracking access, hotline number and verified email.",
+    "Approved information and launch status for ReConnect, REMART, REVive, REWealth and RELuxe."
+  ],
+  "excluded_content": [
+    "About page Kagon Team Members and unrelated tailor/designer names: apparent template content, not verified RE personnel.",
+    "0% counters, absolute safety guarantees and vague marketing claims: not factual service performance evidence.",
+    "Booking form 0 KM/0 Hour, time dropdowns and map errors: interface defaults/errors, not quotes, operating hours or availability.",
+    "Home page generic discount subscription text and hyper-personalization slogan: not a verified active feature.",
+    "Cached About page perfume material: not present in the current direct fetch; do not use the stale cached extraction.",
+    "Cart, checkout, accounts, product listings and user sitemaps: not traversed; no forms submitted or customer data accessed."
+  ]
+}
