@@ -1,5 +1,10 @@
 import { createApp } from "./app.js";
+const dailySeconds = Number(process.env.TRANSCRIPTION_DAILY_SECONDS || 3600);
+if (!Number.isSafeInteger(dailySeconds) || dailySeconds < 0)
+  throw new Error("TRANSCRIPTION_DAILY_SECONDS must be a nonnegative integer");
 const server = createApp({
+  openaiApiKey: process.env.OPENAI_API_KEY || "",
+  transcriptionDailySeconds: dailySeconds,
   databasePath: process.env.DATABASE_PATH || "./data/rechat.sqlite",
   origins: (
     process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173"

@@ -1,4 +1,5 @@
 FROM node:24-alpine
+RUN apk add --no-cache ffmpeg
 WORKDIR /app
 COPY --chown=node:node package.json package-lock.json ./
 COPY --chown=node:node src ./src

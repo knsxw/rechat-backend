@@ -11,6 +11,12 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import { answerQuestion } from "./answers.js";
+import {
+  readAudio,
+  normalizeAudio,
+  transcribeAudio,
+  TranscriptionError,
+} from "./transcription.js";
 
 const derive = promisify(scrypt);
 const hashToken = (token) => createHash("sha256").update(token).digest("hex");
@@ -85,7 +91,8 @@ async function readJson(req) {
     check(object(result), "Expected a JSON object.");
     return result;
   } catch (error) {
-    if (error instanceof ApiError) throw error;
+    if (error instanceof ApiError || error instanceof TranscriptionError)
+      throw error;
     fail(400, "INVALID_JSON", "Invalid JSON body.");
   }
 }
@@ -97,6 +104,9 @@ export function createApp({
   trustProxy = false,
   authLimit = 20,
   requestLimit = 300,
+  openaiApiKey = "",
+  transcriptionDailySeconds = 3600,
+  transcriptionFetch = fetch,
 } = {}) {
   if (databasePath !== ":memory:")
     mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 });
@@ -107,8 +117,10 @@ export function createApp({
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
     CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, messages TEXT NOT NULL, revision INTEGER NOT NULL, updated INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS chats_owner ON chats(user_id, updated DESC);
+    CREATE TABLE IF NOT EXISTS transcription_usage (day TEXT PRIMARY KEY, seconds INTEGER NOT NULL);
     PRAGMA user_version=1;`);
   const limits = new Map();
+  let activeTranscriptions = 0;
   const cleanup = setInterval(() => {
     const now = Date.now();
     for (const [key, item] of limits) if (item.until <= now) limits.delete(key);
@@ -296,6 +308,71 @@ export function createApp({
         );
         return send(res, 204);
       }
+      if (method === "GET" && path === "/api/transcriptions/config")
+        return send(res, 200, {
+          enabled: !!openaiApiKey,
+          provider: openaiApiKey ? "openai" : "browser",
+          model: openaiApiKey ? "gpt-transcribe" : null,
+          maxSeconds: 60,
+        });
+      if (method === "POST" && path === "/api/transcriptions") {
+        if (!openaiApiKey)
+          fail(
+            503,
+            "TRANSCRIPTION_NOT_CONFIGURED",
+            "OpenAI transcription is not configured. Browser transcription is still available.",
+          );
+        rate(`transcription:${ip}`, 10, 10 * 60000, res);
+        if (activeTranscriptions >= 2)
+          fail(
+            429,
+            "TRANSCRIPTION_BUSY",
+            "Transcription is busy. Please try again shortly.",
+          );
+        const language = new URL(req.url, "http://backend").searchParams.get(
+          "language",
+        );
+        check(["en", "th"].includes(language), "Language must be en or th.");
+        activeTranscriptions++;
+        const controller = new AbortController();
+        const cancel = () => {
+          if (!res.writableEnded) controller.abort();
+        };
+        res.on("close", cancel);
+        try {
+          const audio = await readAudio(req);
+          const { wav, duration } = await normalizeAudio(
+            audio,
+            controller.signal,
+          );
+          const day = new Date().toISOString().slice(0, 10);
+          const seconds = Math.ceil(duration);
+          const used =
+            db
+              .prepare("SELECT seconds FROM transcription_usage WHERE day=?")
+              .get(day)?.seconds || 0;
+          if (used + seconds > transcriptionDailySeconds)
+            fail(
+              429,
+              "TRANSCRIPTION_DAILY_LIMIT",
+              "Today's voice transcription allowance has been reached. Please type your question.",
+            );
+          db.prepare(
+            "INSERT INTO transcription_usage VALUES (?,?) ON CONFLICT(day) DO UPDATE SET seconds=seconds+excluded.seconds",
+          ).run(day, seconds);
+          const result = await transcribeAudio({
+            wav,
+            language,
+            apiKey: openaiApiKey,
+            signal: controller.signal,
+            fetchImpl: transcriptionFetch,
+          });
+          return send(res, 200, result);
+        } finally {
+          activeTranscriptions--;
+          res.off("close", cancel);
+        }
+      }
       if (method === "POST" && path === "/api/answers") {
         const body = await readJson(req);
         check(
@@ -400,14 +477,17 @@ export function createApp({
       }
       fail(404, "NOT_FOUND", "Endpoint not found.");
     } catch (error) {
-      if (!(error instanceof ApiError))
+      if (!(error instanceof ApiError || error instanceof TranscriptionError))
         console.error("Request failed", requestId, error.name);
       if (!res.headersSent)
         send(res, error.status || 500, {
           error: {
-            code: error instanceof ApiError ? error.code : "INTERNAL_ERROR",
+            code:
+              error instanceof ApiError || error instanceof TranscriptionError
+                ? error.code
+                : "INTERNAL_ERROR",
             message:
-              error instanceof ApiError
+              error instanceof ApiError || error instanceof TranscriptionError
                 ? error.message
                 : "An unexpected error occurred.",
             requestId,

@@ -13,7 +13,7 @@ Backend API for **REChat**, a Thai/English question-answering assistant for RE s
 - Thai and English sample responses.
 - Request validation, rate limits, health checks, and Docker deployment.
 
-**Current scope:** responses use deterministic sample content, not an LLM or RAG pipeline. The API does not perform bookings, payments, or other service actions. Audio transcription currently happens in the frontend through browser speech recognition; this backend has no transcription endpoint or OpenAI API dependency. Email verification, password reset, and account deletion are not implemented yet.
+**Current scope:** responses use deterministic sample content, not an LLM or RAG pipeline. The API does not perform bookings, payments, or other service actions. Optional OpenAI transcription supports Thai/English microphone recordings. Browser speech recognition remains the fallback when no key is configured. Email verification, password reset, and account deletion are not implemented yet.
 
 ## Technology
 
@@ -27,7 +27,7 @@ Backend API for **REChat**, a Thai/English question-answering assistant for RE s
 | Testing | Node.js built-in test runner |
 | Deployment | Docker Compose and Caddy reverse proxy |
 
-There are no third-party runtime dependencies. No AI API key is needed for the current sample-answer provider.
+There are no third-party npm runtime dependencies. Audio decoding requires FFmpeg, which is included in Docker. Sample chat answers need no API key; optional OpenAI voice transcription does. See [transcription setup](docs/TRANSCRIPTION.md).
 
 ## Quick start
 
@@ -54,12 +54,18 @@ curl http://127.0.0.1:3001/api/health
 
 Use `npm run dev` for automatic server restarts during development.
 
+## Voice transcription
+
+See [OpenAI transcription setup](docs/TRANSCRIPTION.md) to configure the backend API key and daily audio allowance. Keep keys out of the frontend and Git.
+
 ## Configuration
 
 Copy [.env.example](.env.example) to `.env` for local development. The `start` and `dev` scripts load it automatically.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `OPENAI_API_KEY` | Empty | Enables OpenAI transcription when set |
+| `TRANSCRIPTION_DAILY_SECONDS` | `3600` | Installation-wide decoded audio allowance per UTC day |
 | `HOST` | `127.0.0.1` | Bind address; Docker uses `0.0.0.0` |
 | `PORT` | `3001` | API listener port |
 | `DATABASE_PATH` | `./data/rechat.sqlite` | Persistent SQLite file |
@@ -161,6 +167,8 @@ Use this file on its own; do not merge it with the local `compose.yaml`. Follow 
 
 ## Development and tests
 
+Install FFmpeg before running audio integration tests (`brew install ffmpeg` on macOS). Tests mock OpenAI and do not make paid provider calls.
+
 | Command | Purpose |
 | --- | --- |
 | `npm start` | Start the API |
@@ -182,6 +190,7 @@ src/
   server.js              Environment configuration and server lifecycle
   app.js                 HTTP routes, authentication, validation, and SQLite storage
   answers.js             Bilingual sample-answer provider
+  transcription.js       Audio validation, conversion, and OpenAI calls
 tests/
   api.test.js            Backend integration tests
 docs/

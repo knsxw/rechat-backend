@@ -2,7 +2,7 @@
 
 Base URL: `/api` on the frontend origin. Direct local API: `http://127.0.0.1:3001/api`. See [OpenAPI schema](openapi.json) for exact request/response fields.
 
-All request/response bodies use JSON (except empty 204 responses). Mutation requests must include `X-Rechat-Request: 1`; requests with bodies also need `Content-Type: application/json`. Browsers send their Origin automatically, which must match `ALLOWED_ORIGINS`. Cookies are sent using same-origin credentials; do not store session tokens in localStorage. No CORS setup is needed when using the supplied proxies.
+Bodies use JSON except raw audio uploads to `/transcriptions` and empty 204 responses. Mutation requests must include `X-Rechat-Request: 1`; requests with JSON bodies also need `Content-Type: application/json`. Browsers send their Origin automatically, which must match `ALLOWED_ORIGINS`. Cookies are sent using same-origin credentials; do not store session tokens in localStorage. No CORS setup is needed when using the supplied proxies.
 
 ## Routes
 
@@ -49,7 +49,7 @@ curl http://127.0.0.1:3001/api/answers \
 }
 ```
 
-`language` is `en` or `th`; optional `previousTopic` is `rely` or `reconnect` for follow-up context. This endpoint never persists messages, even for signed-in callers. It only provides sample information and never executes service actions. The frontend saves conversations separately after authentication. Browser speech recognition stays client-side; no audio upload endpoint exists.
+`language` is `en` or `th`; optional `previousTopic` is `rely` or `reconnect` for follow-up context. This endpoint never persists messages, even for signed-in callers. It only provides sample information and never executes service actions. The frontend saves conversations separately after authentication. Voice input uses OpenAI when configured, with browser recognition as the fallback. See [transcription setup and API](TRANSCRIPTION.md).
 
 ## Save and retrieve history
 
@@ -96,3 +96,7 @@ List returns summaries without message bodies. GET by ID returns the complete co
 | 500 | `INTERNAL_ERROR`; include request ID in a bug report |
 
 All API responses use `Cache-Control: no-store` and include an `X-Request-Id`. Internal database details and passwords are not returned in errors.
+
+## Voice transcription
+
+`GET /api/transcriptions/config` reports availability. `POST /api/transcriptions?language=en` (or `th`) accepts raw audio and returns `{ "text": "..." }`. It is available to guests with size, duration, concurrency, and usage limits. See [the transcription guide](TRANSCRIPTION.md) for formats, errors, configuration, and privacy behavior.

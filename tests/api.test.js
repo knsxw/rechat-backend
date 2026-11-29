@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { spawnSync } from "node:child_process";
 import { createApp } from "../src/app.js";
 
 const origin = "http://localhost:5173";
@@ -34,7 +35,12 @@ async function start(t, options = {}) {
         ...headers,
       },
       ...(body !== undefined
-        ? { body: typeof body === "string" ? body : JSON.stringify(body) }
+        ? {
+            body:
+              Buffer.isBuffer(body) || typeof body === "string"
+                ? body
+                : JSON.stringify(body),
+          }
         : {}),
     });
   }
@@ -383,5 +389,147 @@ test("history activity changes only when a new user message is saved", async (t)
   assert.deepEqual(
     (await (await request("/chats", { cookie })).json()).chats.map((c) => c.id),
     [a, b],
+  );
+});
+
+function wavFixture(seconds = 0.25) {
+  const pcm = Buffer.alloc(Math.floor(seconds * 16000) * 2);
+  for (let i = 0; i < pcm.length / 2; i++)
+    pcm.writeInt16LE(
+      Math.round(Math.sin((i / 16000) * 440 * Math.PI * 2) * 1000),
+      i * 2,
+    );
+  const h = Buffer.alloc(44);
+  h.write("RIFF");
+  h.writeUInt32LE(pcm.length + 36, 4);
+  h.write("WAVEfmt ", 8);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(16000, 24);
+  h.writeUInt32LE(32000, 28);
+  h.writeUInt16LE(2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write("data", 36);
+  h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
+test("transcription configuration stays safe when no API key is set", async (t) => {
+  const { request } = await start(t);
+  const config = await (await request("/transcriptions/config")).json();
+  assert.equal(config.enabled, false);
+  assert.equal(config.provider, "browser");
+  assert.equal(
+    (await request("/transcriptions?language=en", { method: "POST" })).status,
+    503,
+  );
+});
+test("audio is decoded, bounded, forwarded to OpenAI and not stored as a chat", async (t) => {
+  let calls = 0;
+  const { request } = await start(t, {
+    openaiApiKey: "test-secret",
+    transcriptionDailySeconds: 1,
+    transcriptionFetch: async (url, options) => {
+      calls++;
+      assert.equal(url, "https://api.openai.com/v1/audio/transcriptions");
+      assert.equal(options.headers.Authorization, "Bearer test-secret");
+      assert.equal(options.body.get("model"), "gpt-transcribe");
+      assert.equal(options.body.get("languages[]"), "th");
+      assert.equal(options.body.get("file").type, "audio/wav");
+      return new Response(JSON.stringify({ text: "RELY คืออะไร" }), {
+        status: 200,
+      });
+    },
+  });
+  const config = await (await request("/transcriptions/config")).json();
+  assert.equal(config.enabled, true);
+  assert.ok(!JSON.stringify(config).includes("test-secret"));
+  const sendAudio = (audio = wavFixture(), extra = {}) =>
+    request("/transcriptions?language=th", {
+      method: "POST",
+      headers: { "Content-Type": "audio/wav", ...extra },
+      body: audio,
+    });
+  const success = await sendAudio();
+  assert.equal(success.status, 200);
+  assert.deepEqual(await success.json(), { text: "RELY คืออะไร" });
+  assert.equal((await sendAudio()).status, 429);
+  assert.equal(calls, 1);
+  assert.equal(
+    (await sendAudio(wavFixture(), { Origin: "https://evil.example" })).status,
+    403,
+  );
+  assert.equal((await sendAudio(Buffer.from("not audio"))).status, 422);
+  assert.equal((await sendAudio(wavFixture(61))).status, 413);
+});
+test("OpenAI errors are sanitized and blank speech is rejected", async () => {
+  const { transcribeAudio } = await import("../src/transcription.js");
+  const base = {
+    wav: wavFixture(),
+    language: "en",
+    apiKey: "never-leak",
+    signal: new AbortController().signal,
+  };
+  await assert.rejects(
+    () =>
+      transcribeAudio({
+        ...base,
+        fetchImpl: async () =>
+          new Response("secret upstream details", { status: 401 }),
+      }),
+    (e) => e.status === 502 && !e.message.includes("secret"),
+  );
+  await assert.rejects(
+    () =>
+      transcribeAudio({
+        ...base,
+        fetchImpl: async () => new Response(JSON.stringify({ text: " " })),
+      }),
+    (e) => e.code === "NO_SPEECH",
+  );
+  await assert.rejects(
+    () =>
+      transcribeAudio({
+        ...base,
+        fetchImpl: async () => {
+          throw new Error("secret transport error");
+        },
+      }),
+    (e) => e.status === 503 && !e.message.includes("secret"),
+  );
+});
+
+test("browser WebM and fragmented MP4 recordings decode without disk storage", async () => {
+  const { normalizeAudio } = await import("../src/transcription.js");
+  for (const codec of [
+    ["-c:a", "libopus", "-f", "webm"],
+    ["-c:a", "aac", "-movflags", "frag_keyframe+empty_moov", "-f", "mp4"],
+  ]) {
+    const encoded = spawnSync(
+      "ffmpeg",
+      [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        "pipe:0",
+        ...codec,
+        "pipe:1",
+      ],
+      { input: wavFixture(), maxBuffer: 1024 * 1024 },
+    );
+    assert.equal(encoded.status, 0);
+    const decoded = await normalizeAudio(
+      encoded.stdout,
+      new AbortController().signal,
+    );
+    assert.ok(decoded.duration >= 0.2 && decoded.duration < 0.5);
+    assert.equal(decoded.wav.subarray(0, 4).toString(), "RIFF");
+  }
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    () => normalizeAudio(wavFixture(), controller.signal),
+    (error) => error.code === "CANCELLED",
   );
 });
