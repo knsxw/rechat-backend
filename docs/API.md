@@ -8,13 +8,13 @@ Bodies use JSON except raw audio uploads to `/transcriptions` and empty 204 resp
 
 | Method | Path | Account required | Result |
 | --- | --- | --- | --- |
-| GET | `/health` | No | API/database health and sample answer mode |
+| GET | `/health` | No | API/database health and approved AI availability |
 | GET | `/openapi.json` | No | OpenAPI 3.1 document |
 | GET | `/auth/me` | No | `{ "user": { "id", "email" } }` or `{ "user": null }` |
 | POST | `/auth/register` | No | Create account, set cookie; 201 |
 | POST | `/auth/login` | No | Verify password, set cookie; 200 |
 | POST | `/auth/logout` | No | Revoke current session, clear cookie; 204 |
-| POST | `/answers` | No | Stateless bilingual sample response; 200 |
+| POST | `/answers` | No | Approved bilingual knowledge selection; 200 |
 | GET | `/chats` | Yes | `{ "chats": [...] }` summaries, newest first |
 | GET | `/chats/{id}` | Yes | `{ "chat": { ... } }` with messages |
 | PUT | `/chats/{id}` | Yes | Create (201) or replace (200) owned snapshot |
@@ -43,13 +43,15 @@ curl http://127.0.0.1:3001/api/answers \
 
 ```json
 {
-  "text": "RELY provides premium transportation with personal care support. It is part of the RE Ecosystem’s services for older adults and their families.",
+  "text": "RELY offers private transportation for older adults with caregiver support.",
   "topic": "rely",
-  "mode": "sample"
+  "mode": "approved",
+  "status": "answer",
+  "sources": [{"id":"RELY-01","title":"Service overview","url":"https://relyride.com/","text":"RELY offers private transportation for older adults with caregiver support."}]
 }
 ```
 
-`language` is `en` or `th`; optional `previousTopic` is `rely` or `reconnect` for follow-up context. This endpoint never persists messages, even for signed-in callers. It only provides sample information and never executes service actions. The frontend saves conversations separately after authentication. Voice input uses OpenAI when configured, with browser recognition as the fallback. See [transcription setup and API](TRANSCRIPTION.md).
+`language` is `en` or `th`; optional `previousTopic` is `rely` or `reconnect` for follow-up context. This endpoint never persists messages, even for signed-in callers. It selects from eight approved records and never executes service actions. Returned `sources` contain approved IDs, URLs and text. `status` indicates answer, unsupported, unrelated, clarify, action, or unavailable. Ten unapproved entries never enter the model context. The frontend saves conversations separately after authentication. Voice input uses OpenAI when configured, with browser recognition as the fallback. See [transcription setup and API](TRANSCRIPTION.md).
 
 ## Save and retrieve history
 

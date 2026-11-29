@@ -2,7 +2,11 @@ import { createApp } from "./app.js";
 const dailySeconds = Number(process.env.TRANSCRIPTION_DAILY_SECONDS || 3600);
 if (!Number.isSafeInteger(dailySeconds) || dailySeconds < 0)
   throw new Error("TRANSCRIPTION_DAILY_SECONDS must be a nonnegative integer");
+const answerDailyRequests = Number(process.env.ANSWER_DAILY_REQUESTS || 500);
+if (!Number.isSafeInteger(answerDailyRequests) || answerDailyRequests < 0) throw new Error("ANSWER_DAILY_REQUESTS must be a nonnegative integer");
 const server = createApp({
+  answerModel: process.env.OPENAI_ANSWER_MODEL || "gpt-6.2-sol",
+  answerDailyRequests,
   openaiApiKey: process.env.OPENAI_API_KEY || "",
   transcriptionDailySeconds: dailySeconds,
   databasePath: process.env.DATABASE_PATH || "./data/rechat.sqlite",
@@ -19,7 +23,7 @@ const server = createApp({
 });
 const port = Number(process.env.PORT || 3001);
 server.listen(port, process.env.HOST || "127.0.0.1", () =>
-  console.log(`REChat API listening on port ${port} (sample answers)`),
+  console.log(`REChat API listening on port ${port} (approved knowledge answers)`),
 );
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => {

@@ -3,7 +3,7 @@
   "info": {
     "title": "REChat API",
     "version": "0.1.0",
-    "description": "Question-answering only. Real email/password accounts, seven-day opaque cookie sessions, private SQLite chat history, and sample bilingual answers. No booking, payment, or action execution. Email verification/reset is not implemented."
+    "description": "Question-answering only. Real email/password accounts, seven-day opaque cookie sessions, private SQLite chat history, and AI selection of approved bilingual knowledge. No booking, payment, or action execution. Email verification/reset is not implemented."
   },
   "servers": [
     {
@@ -28,7 +28,11 @@
                       "const": "ok"
                     },
                     "answerMode": {
-                      "const": "sample"
+                      "enum": [
+                        "approved",
+                        "approved-ai",
+                        "unavailable"
+                      ]
                     }
                   },
                   "required": [
@@ -444,7 +448,7 @@
     },
     "/answers": {
       "post": {
-        "summary": "Answer a question using sample content; no database persistence or actions",
+        "summary": "Select approved RE knowledge; no booking or payment actions",
         "security": [],
         "responses": {
           "200": {
@@ -539,7 +543,8 @@
             },
             "description": "Required anti-CSRF header. Browser Origin must also be in ALLOWED_ORIGINS."
           }
-        ]
+        ],
+        "description": "Only 8 approved entries are sent to OpenAI; returned IDs are validated and rendered using approved text. status: answer, unsupported, unrelated, clarify, action, unavailable. Sources contain server-owned id/title/url/text. 20 requests per 10 minutes per IP, 2 concurrent requests, default 500 daily attempts. Missing key/provider errors return a fixed unavailable response; no sample fallback."
       }
     },
     "/chats": {
@@ -1232,6 +1237,14 @@
           },
           "feedback": {
             "type": "boolean"
+          },
+          "sources": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "$ref": "#/components/schemas/AnswerSource"
+            },
+            "description": "Source IDs are mapped to canonical approved source records by the server."
           }
         },
         "required": [
@@ -1351,13 +1364,31 @@
             ]
           },
           "mode": {
+            "const": "approved"
+          },
+          "status": {
             "type": "string",
-            "const": "sample"
+            "enum": [
+              "answer",
+              "unsupported",
+              "unrelated",
+              "clarify",
+              "action",
+              "unavailable"
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnswerSource"
+            }
           }
         },
         "required": [
           "text",
-          "mode"
+          "mode",
+          "status",
+          "sources"
         ]
       },
       "Error": {
@@ -1386,6 +1417,30 @@
         },
         "required": [
           "error"
+        ]
+      },
+      "AnswerSource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "url",
+          "text"
         ]
       }
     }

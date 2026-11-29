@@ -1,6 +1,6 @@
 # REChat Backend
 
-Backend API for **REChat**, a Thai/English question-answering assistant for RE senior services. It provides email/password accounts, cookie-based sessions, private chat history, and sample answers about RELY and ReConnect.
+Backend API for **REChat**, a Thai/English question-answering assistant for RE senior services. It provides email/password accounts, cookie-based sessions, private chat history, and approved Thai/English answers selected by OpenAI.
 
 [Frontend repository](https://github.com/knsxw/rechat-frontend) · [API guide](docs/API.md) · [OpenAPI specification](docs/openapi.json) · [VM deployment guide](docs/VM-DEPLOYMENT.md)
 
@@ -10,10 +10,10 @@ Backend API for **REChat**, a Thai/English question-answering assistant for RE s
 - Account registration, login, session lookup, and logout.
 - Persistent chat history with account ownership checks.
 - Conversation retrieval, deletion, and revision checks to prevent stale overwrites.
-- Thai and English sample responses.
+- Thai and English answers from eight approved RELY knowledge entries.
 - Request validation, rate limits, health checks, and Docker deployment.
 
-**Current scope:** responses use deterministic sample content, not an LLM or RAG pipeline. The API does not perform bookings, payments, or other service actions. Optional OpenAI transcription supports Thai/English microphone recordings. Browser speech recognition remains the fallback when no key is configured. Email verification, password reset, and account deletion are not implemented yet.
+**Current scope:** OpenAI selects relevant approved knowledge IDs; the server renders only approved wording. Ten unapproved entries remain excluded. The API does not perform bookings, payments, or other service actions. Optional OpenAI transcription supports Thai/English microphone recordings. Browser speech recognition remains the fallback when no key is configured. Email verification, password reset, and account deletion are not implemented yet.
 
 ## Technology
 
@@ -49,7 +49,7 @@ curl http://127.0.0.1:3001/api/health
 ```
 
 ```json
-{"status":"ok","answerMode":"sample"}
+{"status":"ok","answerMode":"approved-ai"}
 ```
 
 Use `npm run dev` for automatic server restarts during development.
@@ -87,7 +87,7 @@ All paths below include the `/api` prefix.
 | POST | `/api/auth/register` | Public | Create an account and session |
 | POST | `/api/auth/login` | Public | Sign in |
 | POST | `/api/auth/logout` | Public | Revoke the current session |
-| POST | `/api/answers` | Public | Generate a sample answer without saving it |
+| POST | `/api/answers` | Public | Select approved knowledge without saving the question |
 | GET | `/api/chats` | Required | List owned conversation summaries |
 | GET | `/api/chats/{id}` | Required | Read an owned conversation |
 | PUT | `/api/chats/{id}` | Required | Create or update an owned conversation |
@@ -189,7 +189,8 @@ Tests use isolated databases and cover password storage, session rotation/revoca
 src/
   server.js              Environment configuration and server lifecycle
   app.js                 HTTP routes, authentication, validation, and SQLite storage
-  answers.js             Bilingual sample-answer provider
+  ai-answers.js          Restricted AI knowledge selection
+  knowledge.js           Approved-only catalog and source mapping
   transcription.js       Audio validation, conversion, and OpenAI calls
 tests/
   api.test.js            Backend integration tests
@@ -217,3 +218,9 @@ compose.vm.yaml          Deployment behind an existing Caddy proxy
 - Old browser-demo accounts and history are not imported because their email labels were not authenticated.
 
 Back up SQLite using its online backup facility, or stop the backend before copying the full data directory, including any WAL/SHM files. Copying only a live `.sqlite` file can omit recent writes. Keep backups outside the deployment and verify restoration.
+
+## Approved AI answers
+
+Uses `OPENAI_API_KEY` and `OPENAI_ANSWER_MODEL` (default `gpt-6.2-sol`). `ANSWER_DAILY_REQUESTS` defaults to 500; set 0 to stop requests. The daily count persists in SQLite and includes failed attempts; it is not a dollar budget. Up to two concurrent requests and 20 per 10 minutes per IP. Timeout: 35 seconds. No live browsing or action tools. Questions and the eight approved answer texts are sent to OpenAI with `store:false`; this does not override provider retention policies. Chat history is not sent to the model; only the prior service topic is a context hint.
+
+Review `knowledge/review/RELY-Knowledge-Review.html`. Only records with `review_status=approved`, `approved=true`, and `runtime_enabled=true` enter the runtime catalog. Raw excerpts, review notes, and all ten disabled records are excluded. The model selects IDs; user-visible factual text and URLs come exclusively from approved records. It may still misclassify a question or select an irrelevant approved fact; this is not a general-purpose generative assistant. Provider failures never fall back to old sample content.

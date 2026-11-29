@@ -71,8 +71,8 @@ test("guest answers require no account and are never saved", async (t) => {
   });
   assert.equal(answer.status, 200);
   const body = await answer.json();
-  assert.equal(body.topic, "rely");
-  assert.equal(body.mode, "sample");
+  assert.equal(body.status, "unavailable");
+  assert.equal(body.mode, "approved");
   assert.match(body.text, /บริการ/);
   assert.equal((await request("/chats")).status, 401);
   assert.deepEqual(await (await request("/auth/me")).json(), { user: null });
@@ -82,7 +82,7 @@ test("guest answers require no account and are never saved", async (t) => {
       body: { question: "Book a ride", language: "en" },
     })
   ).json();
-  assert.match(fallback.text, /confirmed pricing/);
+  assert.match(fallback.text, /temporarily unavailable/);
 });
 test("accounts hash passwords, rotate sessions, and revoke on logout", async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "rechat-auth-"));
@@ -532,4 +532,16 @@ test("browser WebM and fragmented MP4 recordings decode without disk storage", a
     () => normalizeAudio(wavFixture(), controller.signal),
     (error) => error.code === "CANCELLED",
   );
+});
+
+test("saved source references are canonical and exclude disabled knowledge", async t => {
+  const {request,register}=await start(t);
+  const {cookie}=await register();
+  const id=randomUUID();
+  const response=await request(`/chats/${id}`,{method:"PUT",cookie,body:{revision:0,messages:[{id:1,role:"user",text:"What is RELY?"},{id:2,role:"assistant",text:"Approved answer",sources:[{id:"RELY-01",url:"https://evil.example",text:"Fake price"},{id:"RELY-10"}]}]}});
+  assert.equal(response.status,201);
+  const result=await (await request(`/chats/${id}`,{cookie})).json();
+  assert.equal(result.chat.messages[1].sources.length,1);
+  assert.equal(result.chat.messages[1].sources[0].url,"https://relyride.com/");
+  assert.doesNotMatch(result.chat.messages[1].sources[0].text,/Fake/);
 });

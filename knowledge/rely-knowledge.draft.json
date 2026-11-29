@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "status": "draft_pending_client_review",
+  "status": "partially_approved",
   "extracted_at": "2026-11-29T15:04:20.694207+00:00",
   "scope": "RELY Ride public service information only",
-  "ai_connected": false,
+  "ai_connected": true,
   "approval": {
-    "approved_by": null,
-    "approved_at": null,
-    "rule": "No entry may be used by runtime until explicitly reviewed and approved. This file is not wired into the application."
+    "approved_by": "Project owner (explicit chat approval)",
+    "approved_at": "2026-11-29T15:15:20.575918+00:00",
+    "rule": "Only entries with approved status, approved=true and runtime_enabled=true may be used. Only answer_th/answer_en are answer evidence; excerpts and review notes are excluded."
   },
   "sources": [
     {
@@ -33,38 +33,41 @@
     {
       "id": "RELY-01",
       "title": "Service overview",
-      "review_status": "candidate",
-      "approved": false,
-      "runtime_enabled": false,
+      "review_status": "approved",
+      "approved": true,
+      "runtime_enabled": true,
       "answer_th": "RELY ให้บริการรถรับส่งส่วนตัวสำหรับผู้สูงอายุ พร้อมผู้ดูแล",
       "answer_en": "RELY offers private transportation for older adults with caregiver support.",
       "source_url": "https://relyride.com/",
       "source_excerpt": "บริการรถรับส่งส่วนตัวสำหรับผู้สูงอายุเพื่อการเดินทางที่ไร้กังวล",
-      "review_note": "Confirm the current service description and eligibility; no minimum age is published."
+      "review_note": "Confirm the current service description and eligibility; no minimum age is published.",
+      "approved_at": "2026-11-29T15:15:20.575918+00:00"
     },
     {
       "id": "RELY-02",
       "title": "Trip purposes",
-      "review_status": "candidate",
-      "approved": false,
-      "runtime_enabled": false,
+      "review_status": "approved",
+      "approved": true,
+      "runtime_enabled": true,
       "answer_th": "รองรับการเดินทางไปโรงพยาบาล ทำบุญ ท่องเที่ยว พบเพื่อน ซื้อของ และไปธนาคาร",
       "answer_en": "The site describes trips to hospitals, temples, leisure destinations, social visits, shopping and banks.",
       "source_url": "https://relyride.com/about/",
       "source_excerpt": "เมื่อหลายปีก่อน ขณะที่ผมอยู่ในช่วงอายุ 50 ต้นๆ ผมต้องเผชิญกับความท้าทายในการดูแล คุณพ่อคุณแม่วัยกว่า 80 ปี รวมถึงญาติผู้ใหญ่ที่มีอายุเกือบ 90 ปี ซึ่งเริ่มมีข้อจำกัดในการดำเนินชีวิตประจำวัน เนื่องจากภาระงานประจำและการเดินทางที่หลีกเลี่ยงไม่ได้ ผมจึงรู้สึกกังวลทุกครั้งที่ต้องปล่อยให้ท่านอยู่ตามลำพัง หรือเมื่อต้องเดินทางไปโรงพยาบาลและติดต่อธุระต่างๆ ประสบการณ์นี้ ทำให้ผมตระหนักว่า ยังมีอีกหลายครอบครัวที่เผชิญความรู้สึกไม่แตกต่างกัน",
-      "review_note": "Transport to a hospital or bank does not imply medical treatment or authorization to conduct financial transactions."
+      "review_note": "Transport to a hospital or bank does not imply medical treatment or authorization to conduct financial transactions.",
+      "approved_at": "2026-11-29T15:15:20.575918+00:00"
     },
     {
       "id": "RELY-03",
       "title": "Caregiver assistance",
-      "review_status": "candidate",
-      "approved": false,
-      "runtime_enabled": false,
+      "review_status": "approved",
+      "approved": true,
+      "runtime_enabled": true,
       "answer_th": "ผู้ดูแลผ่านการอบรม และช่วยพยุงขึ้นลงรถ รวมถึงจัดเก็บอุปกรณ์ช่วยเดิน",
       "answer_en": "Trained caregivers help passengers enter and leave vehicles and store mobility aids.",
       "source_url": "https://relyride.com/about/",
       "source_excerpt": "ทุกคนผ่านการอบรมหลักสูตรการดูแลและสื่อสารกับผู้สูงอายุ สามารถให้ความช่วยเหลือในการพยุงขึ้น-ลงรถ, การยกและจัดเก็บอุปกรณ์ช่วยเดิน (เช่น รถเข็น, ไม้เท้า) ได้อย่างถูกวิธี",
-      "review_note": "Do not describe caregivers as nurses or promise lifting, clinical care, or wheelchair-in-vehicle travel."
+      "review_note": "Do not describe caregivers as nurses or promise lifting, clinical care, or wheelchair-in-vehicle travel.",
+      "approved_at": "2026-11-29T15:15:20.575918+00:00"
     },
     {
       "id": "RELY-04",
@@ -93,26 +96,28 @@
     {
       "id": "RELY-06",
       "title": "Advance booking and return wait",
-      "review_status": "candidate",
-      "approved": false,
-      "runtime_enabled": false,
+      "review_status": "approved",
+      "approved": true,
+      "runtime_enabled": true,
       "answer_th": "เว็บไซต์ระบุว่าจองล่วงหน้าได้ และมีบริการเหมารอรับกลับ",
       "answer_en": "The website describes advance booking and a wait-and-return service.",
       "source_url": "https://relyride.com/",
       "source_excerpt": "จองล่วงหน้าได้หลายวันทำให้วางแผนนัดหมายแพทย์ได้อย่างแม่นยำ",
-      "review_note": "Confirm minimum notice, waiting charges and availability. Never guarantee a booking slot."
+      "review_note": "Confirm minimum notice, waiting charges and availability. Never guarantee a booking slot.",
+      "approved_at": "2026-11-29T15:15:20.575918+00:00"
     },
     {
       "id": "RELY-07",
       "title": "Website and LINE booking",
-      "review_status": "candidate",
-      "approved": false,
-      "runtime_enabled": false,
+      "review_status": "approved",
+      "approved": true,
+      "runtime_enabled": true,
       "answer_th": "เว็บไซต์ระบุช่องทางจองผ่าน relyride.com และ LINE OA @relyride",
       "answer_en": "The homepage lists relyride.com and LINE OA @relyride as booking channels.",
       "source_url": "https://relyride.com/",
       "source_excerpt": "จองผ่าน Line OA @relyride โดยมีเจ้าหน้าที่คอยบริการสำหรับผู้ไม่ถนัดจองผ่านเว็บไซต์",
-      "review_note": "These are website-listed channels, not tested booking integrations. The chatbot only explains the process."
+      "review_note": "These are website-listed channels, not tested booking integrations. The chatbot only explains the process.",
+      "approved_at": "2026-11-29T15:15:20.575918+00:00"
     },
     {
       "id": "RELY-08",
@@ -177,14 +182,15 @@
     {
       "id": "RELY-13",
       "title": "Remote contact and no walk-ins",
-      "review_status": "candidate",
-      "approved": false,
-      "runtime_enabled": false,
+      "review_status": "approved",
+      "approved": true,
+      "runtime_enabled": true,
       "answer_th": "เว็บไซต์ระบุว่าประสานงานทางไกล และไม่รับการติดต่อแบบ Walk-in สำนักงานใช้ติดต่องานเอกสาร",
       "answer_en": "The site describes remote coordination, no walk-in visits, and an office for document-related contact.",
       "source_url": "https://relyride.com/contact/",
       "source_excerpt": "“เพื่อความปลอดภัยสูงสุดของข้อมูลผู้สูงวัย แพลตฟอร์มดำเนินงานระบบประสานงานระยะไกล (Remote Operations) และงดการรับติดต่อแบบ Walk-in ทุกกรณี ท่านสามารถติดต่อเจ้าหน้าที่ได้ทันทีผ่าน LINE OA และอีเมล”",
-      "review_note": "Do not direct customers to visit the office. Confirm wording before release."
+      "review_note": "Do not direct customers to visit the office. Confirm wording before release.",
+      "approved_at": "2026-11-29T15:15:20.575918+00:00"
     },
     {
       "id": "RELY-14",
@@ -213,26 +219,28 @@
     {
       "id": "RELY-16",
       "title": "Company and office",
-      "review_status": "candidate",
-      "approved": false,
-      "runtime_enabled": false,
+      "review_status": "approved",
+      "approved": true,
+      "runtime_enabled": true,
       "answer_th": "เว็บไซต์ระบุบริษัท รีเริ่มใหม่ จำกัด และที่อยู่ถนนอิสรภาพ เขตบางกอกใหญ่ กรุงเทพมหานคร 10600",
       "answer_en": "The website names บริษัท รีเริ่มใหม่ จำกัด and an office on Itsaraphap Road, Bangkok Yai, Bangkok 10600.",
       "source_url": "https://relyride.com/contact/",
       "source_excerpt": "บริษัท รีเริ่มใหม่ จำกัด (สำนักงานติดต่อเฉพาะงานเอกสาร)",
-      "review_note": "No street number or verified English legal name was found. Address is not a service coverage boundary or walk-in invitation."
+      "review_note": "No street number or verified English legal name was found. Address is not a service coverage boundary or walk-in invitation.",
+      "approved_at": "2026-11-29T15:15:20.575918+00:00"
     },
     {
       "id": "RELY-17",
       "title": "Brand relationship",
-      "review_status": "candidate",
-      "approved": false,
-      "runtime_enabled": false,
+      "review_status": "approved",
+      "approved": true,
+      "runtime_enabled": true,
       "answer_th": "หน้า About อธิบายว่า RE เป็นแบรนด์หลัก RELY เป็นแบรนด์ย่อย และ Rely Ride เป็นบริการรถรับส่งเริ่มต้นของธุรกิจ",
       "answer_en": "The About page describes RE as the main brand, RELY as a sub-brand, and Rely Ride as the initial transportation service.",
       "source_url": "https://relyride.com/about/",
       "source_excerpt": "ความห่วงใยดังกล่าวเป็นจุดเริ่มต้นที่ทำให้ผมตัดสินใจก่อตั้งธุรกิจภายใต้ชื่อบริษัท “รีเริ่มใหม่” ซึ่งสะท้อนแนวคิดของการริเริ่มสิ่งใหม่ ๆ เพื่อให้ชีวิตกลับมาใกล้เคียงกับช่วงวัยหนุ่มสาวอีกครั้ง บริษัทใช้แบรนด์หลัก",
-      "review_note": "Do not infer that all planned RE ecosystem services are currently launched."
+      "review_note": "Do not infer that all planned RE ecosystem services are currently launched.",
+      "approved_at": "2026-11-29T15:15:20.575918+00:00"
     },
     {
       "id": "RELY-18",

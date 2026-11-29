@@ -4,6 +4,7 @@ WORKDIR /app
 COPY --chown=node:node package.json package-lock.json ./
 COPY --chown=node:node src ./src
 COPY --chown=node:node docs ./docs
+COPY --chown=node:node knowledge/rely-knowledge.draft.json ./knowledge/rely-knowledge.draft.json
 RUN mkdir -p /app/data && chown node:node /app/data
 USER node
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3001 DATABASE_PATH=/app/data/rechat.sqlite

@@ -10,7 +10,8 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { promisify } from "node:util";
-import { answerQuestion } from "./answers.js";
+import { answerWithAI } from "./ai-answers.js";
+import { knowledgeSources } from "./knowledge.js";
 import {
   readAudio,
   normalizeAudio,
@@ -71,6 +72,7 @@ function validateMessages(messages) {
       role: m.role,
       text: m.text,
       ...(m.topic ? { topic: m.topic } : {}),
+      ...(Array.isArray(m.sources) ? {sources: knowledgeSources(m.sources.slice(0,4).map(s => s?.id), /[ก-๙]/.test(m.text) ? "th" : "en")} : {}),
       ...(m.feedback !== undefined ? { feedback: m.feedback } : {}),
     };
   });
@@ -107,6 +109,9 @@ export function createApp({
   openaiApiKey = "",
   transcriptionDailySeconds = 3600,
   transcriptionFetch = fetch,
+  answerFetch = fetch,
+  answerModel = "gpt-6.2-sol",
+  answerDailyRequests = 500,
 } = {}) {
   if (databasePath !== ":memory:")
     mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 });
@@ -117,10 +122,12 @@ export function createApp({
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires);
     CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, messages TEXT NOT NULL, revision INTEGER NOT NULL, updated INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS chats_owner ON chats(user_id, updated DESC);
+    CREATE TABLE IF NOT EXISTS answer_usage (day TEXT PRIMARY KEY, requests INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS transcription_usage (day TEXT PRIMARY KEY, seconds INTEGER NOT NULL);
     PRAGMA user_version=1;`);
   const limits = new Map();
   let activeTranscriptions = 0;
+  let activeAnswers = 0;
   const cleanup = setInterval(() => {
     const now = Date.now();
     for (const [key, item] of limits) if (item.until <= now) limits.delete(key);
@@ -215,7 +222,7 @@ export function createApp({
       }
       if (method === "GET" && path === "/api/health") {
         db.prepare("SELECT 1").get();
-        return send(res, 200, { status: "ok", answerMode: "sample" });
+        return send(res, 200, { status: "ok", answerMode: openaiApiKey ? "approved-ai" : "unavailable" });
       }
       if (method === "GET" && path === "/api/openapi.json")
         return send(
@@ -390,10 +397,20 @@ export function createApp({
             ["rely", "reconnect"].includes(body.previousTopic),
           "Invalid previous topic.",
         );
-        return send(res, 200, {
-          ...answerQuestion(body.question, body.language, body.previousTopic),
-          mode: "sample",
-        });
+        rate(`answers:${req.socket.remoteAddress}:${trustProxy ? req.headers["x-real-ip"] || "" : ""}`, 20, 600000, res);
+        if (activeAnswers >= 2) fail(429, "ANSWER_BUSY", "The assistant is busy. Please try again shortly.");
+        const day = new Date().toISOString().slice(0,10);
+        const used = db.prepare("SELECT requests FROM answer_usage WHERE day=?").get(day)?.requests || 0;
+        if (used >= answerDailyRequests) fail(429, "ANSWER_DAILY_LIMIT", "The assistant has reached its daily limit. Please try later.");
+        if (openaiApiKey) db.prepare("INSERT INTO answer_usage VALUES (?,1) ON CONFLICT(day) DO UPDATE SET requests=requests+1").run(day);
+        activeAnswers++;
+        const controller = new AbortController();
+        const cancel = () => controller.abort();
+        res.on("close", cancel);
+        try {
+          const answer = await answerWithAI({question:body.question,language:body.language,previousTopic:body.previousTopic,apiKey:openaiApiKey,model:answerModel,fetchImpl:answerFetch,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(35000)])});
+          return send(res, 200, answer);
+        } finally { activeAnswers--; res.off("close",cancel); }
       }
       if (method === "GET" && path === "/api/chats") {
         const owner = requireUser(req);
