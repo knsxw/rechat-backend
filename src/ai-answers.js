@@ -42,7 +42,7 @@ export async function answerWithAI({question,language,previousTopic,apiKey,model
   if(selected.status !== "answer") return reply(selected.status);
   if(!selected.ids.length) return reply("unsupported");
   // Public answer text and URLs are built from approved records, never model prose.
-  const ids=[...new Set(selected.ids)];
+  const ids=[...new Set(selected.ids)].sort((a,b) => a === "RELY-01" ? -1 : b === "RELY-01" ? 1 : 0);
   if(ids.includes("RELY-16") && !ids.includes("RELY-13")) ids.push("RELY-13");
   const sources=knowledgeSources(ids,language);
   return {text:sources.map(s=>s.text).join("\n\n"),topic:"rely",mode:"approved",status:"answer",sources};
