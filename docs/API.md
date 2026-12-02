@@ -102,3 +102,12 @@ All API responses use `Cache-Control: no-store` and include an `X-Request-Id`. I
 ## Voice transcription
 
 `GET /api/transcriptions/config` reports availability. `POST /api/transcriptions?language=en` (or `th`) accepts raw audio and returns `{ "text": "..." }`. It is available to guests with size, duration, concurrency, and usage limits. See [the transcription guide](TRANSCRIPTION.md) for formats, errors, configuration, and privacy behavior.
+
+
+## Account roles and caretaker answers
+
+`POST /api/auth/register`, `POST /api/auth/login`, and `GET /api/auth/me` return `user.role` (`normal` or `caretaker`). All existing and new accounts default to `normal`. Registration rejects a non-normal role. No public role-change endpoint exists.
+
+`POST /api/answers` resolves role from the session and database on every request. A body field claiming a different role has no effect. Guests and normal users receive only the eight approved RE entries; caretakers additionally receive enabled, unexpired official Thai elder-support entries. Government answers have `topic: "government"`; their sources include `reviewedAt` and `expiresAt` (YYYY-MM-DD). English and Thai are supported. Unknown policies, personal eligibility decisions, and application submission are not supported. Existing saved chats remain available to their owner after role revocation.
+
+See [backend architecture and administrator instructions](BACKEND-ARCHITECTURE.md). Government knowledge is curated, not live web search; it must be reviewed before its expiry date.

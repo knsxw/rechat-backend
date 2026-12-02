@@ -544,7 +544,7 @@
             "description": "Required anti-CSRF header. Browser Origin must also be in ALLOWED_ORIGINS."
           }
         ],
-        "description": "Only 8 approved entries are sent to OpenAI; returned IDs are validated and rendered using approved text. status: answer, unsupported, unrelated, clarify, action, unavailable. Sources contain server-owned id/title/url/text. 20 requests per 10 minutes per IP, 2 concurrent requests, default 500 daily attempts. Missing key/provider errors return a fixed unavailable response; no sample fallback."
+        "description": "Answers are selected from the approved RE catalog. Only authenticated users whose database role is caretaker also receive verified, unexpired Thai elder-support entries. Client-supplied role is ignored. The model selects IDs; server renders canonical text. No actions or personal eligibility decisions."
       }
     },
     "/chats": {
@@ -1182,11 +1182,20 @@
           "email": {
             "type": "string",
             "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "caretaker"
+            ],
+            "description": "Assigned only through the server administration command; defaults to normal."
           }
         },
         "required": [
           "id",
-          "email"
+          "email",
+          "role"
         ]
       },
       "Credentials": {
@@ -1232,7 +1241,8 @@
             "type": "string",
             "enum": [
               "rely",
-              "reconnect"
+              "reconnect",
+              "government"
             ]
           },
           "feedback": {
@@ -1341,7 +1351,8 @@
             "type": "string",
             "enum": [
               "rely",
-              "reconnect"
+              "reconnect",
+              "government"
             ]
           }
         },
@@ -1360,7 +1371,8 @@
             "type": "string",
             "enum": [
               "rely",
-              "reconnect"
+              "reconnect",
+              "government"
             ]
           },
           "mode": {
@@ -1434,6 +1446,16 @@
           },
           "text": {
             "type": "string"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date",
+            "description": "Government source review date."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date",
+            "description": "Government entry excluded on or after this date."
           }
         },
         "required": [

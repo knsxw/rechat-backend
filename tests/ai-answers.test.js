@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {once} from "node:events";
-import {approvedKnowledge} from "../src/knowledge.js";
+import {approvedKnowledge, knowledgeForRole} from "../src/knowledge.js";
 import {answerWithAI} from "../src/ai-answers.js";
 import {createApp} from "../src/app.js";
 const mock = selection => async (url,request) => {
@@ -52,4 +52,12 @@ test("API uses AI for guests and enforces the daily cap",async t=>{
  const query=()=>fetch(`http://127.0.0.1:${app.address().port}/api/answers`,{method:"POST",headers:{"Content-Type":"application/json","X-Rechat-Request":"1",Origin:"http://localhost:5173"},body:JSON.stringify({question:"What is RELY?",language:"en"})});
  const r=await query();assert.equal(r.status,200);assert.equal((await r.json()).status,"answer");
  const limited=await query();assert.equal(limited.status,429);assert.equal((await limited.json()).error.code,"ANSWER_DAILY_LIMIT");
+});
+
+test("government knowledge is role-scoped and expires closed",()=>{
+ assert.equal(knowledgeForRole("normal").length,8);
+ assert.equal(knowledgeForRole("admin").length,8);
+ assert.equal(knowledgeForRole("caretaker",new Date("2026-12-02")).length,11);
+ assert.equal(knowledgeForRole("caretaker",new Date("2027-03-02")).length,8);
+ assert.equal(knowledgeForRole("caretaker",new Date("2026-12-01")).length,8);
 });

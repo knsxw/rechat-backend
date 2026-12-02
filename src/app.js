@@ -40,7 +40,7 @@ function check(condition, message) {
 function object(value) {
   return value && typeof value === "object" && !Array.isArray(value);
 }
-function validateMessages(messages) {
+function validateMessages(messages, role) {
   check(
     Array.isArray(messages) && messages.length > 0 && messages.length <= 200,
     "Provide 1–200 messages.",
@@ -60,7 +60,7 @@ function validateMessages(messages) {
       "Message text must contain 1–8000 characters.",
     );
     check(
-      m.topic === undefined || ["rely", "reconnect"].includes(m.topic),
+      m.topic === undefined || ["rely", "reconnect", "government"].includes(m.topic),
       "Invalid topic.",
     );
     check(
@@ -72,7 +72,7 @@ function validateMessages(messages) {
       role: m.role,
       text: m.text,
       ...(m.topic ? { topic: m.topic } : {}),
-      ...(Array.isArray(m.sources) ? {sources: knowledgeSources(m.sources.slice(0,4).map(s => s?.id), /[ก-๙]/.test(m.text) ? "th" : "en")} : {}),
+      ...(Array.isArray(m.sources) ? {sources: knowledgeSources(m.sources.slice(0,4).map(s => s?.id), /[ก-๙]/.test(m.text) ? "th" : "en", role)} : {}),
       ...(m.feedback !== undefined ? { feedback: m.feedback } : {}),
     };
   });
@@ -124,7 +124,10 @@ export function createApp({
     CREATE INDEX IF NOT EXISTS chats_owner ON chats(user_id, updated DESC);
     CREATE TABLE IF NOT EXISTS answer_usage (day TEXT PRIMARY KEY, requests INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS transcription_usage (day TEXT PRIMARY KEY, seconds INTEGER NOT NULL);
-    PRAGMA user_version=1;`);
+    `);
+  if (!db.prepare("PRAGMA table_info(users)").all().some(column => column.name === "role"))
+    db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'normal' CHECK(role IN ('normal','caretaker'))");
+  db.exec("PRAGMA user_version=2;");
   const limits = new Map();
   let activeTranscriptions = 0;
   let activeAnswers = 0;
@@ -157,7 +160,7 @@ export function createApp({
     return (
       db
         .prepare(
-          "SELECT users.id, users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE token_hash=? AND expires>?",
+          "SELECT users.id, users.email, users.role FROM sessions JOIN users ON users.id=sessions.user_id WHERE token_hash=? AND expires>?",
         )
         .get(hashToken(value), Date.now()) || null
     );
@@ -257,6 +260,7 @@ export function createApp({
         );
         const email = body.email.trim().toLowerCase();
         if (path.endsWith("/register")) {
+          check(body.role === undefined || body.role === "normal", "Roles are assigned by the administrator.");
           const salt = randomBytes(16).toString("hex");
           const passwordHash = (
             await derive(body.password, salt, 64, {
@@ -268,7 +272,7 @@ export function createApp({
           ).toString("hex");
           const id = randomUUID();
           try {
-            db.prepare("INSERT INTO users VALUES (?, ?, ?, ?, ?)").run(
+            db.prepare("INSERT INTO users (id,email,salt,password_hash,created) VALUES (?, ?, ?, ?, ?)").run(
               id,
               email,
               salt,
@@ -285,7 +289,7 @@ export function createApp({
             throw error;
           }
           setSession(req, res, id);
-          return send(res, 201, { user: { id, email } });
+          return send(res, 201, { user: { id, email, role: "normal" } });
         }
         const row = db.prepare("SELECT * FROM users WHERE email=?").get(email);
         // Derive a hash even for unknown accounts to reduce timing differences.
@@ -301,7 +305,7 @@ export function createApp({
         )
           fail(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
         setSession(req, res, row.id);
-        return send(res, 200, { user: { id: row.id, email: row.email } });
+        return send(res, 200, { user: { id: row.id, email: row.email, role: row.role } });
       }
       if (method === "POST" && path === "/api/auth/logout") {
         const value = token(req);
@@ -394,7 +398,7 @@ export function createApp({
         );
         check(
           body.previousTopic === undefined ||
-            ["rely", "reconnect"].includes(body.previousTopic),
+            ["rely", "reconnect", "government"].includes(body.previousTopic),
           "Invalid previous topic.",
         );
         rate(`answers:${req.socket.remoteAddress}:${trustProxy ? req.headers["x-real-ip"] || "" : ""}`, 20, 600000, res);
@@ -408,7 +412,7 @@ export function createApp({
         const cancel = () => controller.abort();
         res.on("close", cancel);
         try {
-          const answer = await answerWithAI({question:body.question,language:body.language,previousTopic:body.previousTopic,apiKey:openaiApiKey,model:answerModel,fetchImpl:answerFetch,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(35000)])});
+          const answer = await answerWithAI({role:user(req)?.role || "normal",question:body.question,language:body.language,previousTopic:body.previousTopic,apiKey:openaiApiKey,model:answerModel,fetchImpl:answerFetch,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(35000)])});
           return send(res, 200, answer);
         } finally { activeAnswers--; res.off("close",cancel); }
       }
@@ -446,7 +450,7 @@ export function createApp({
           Number.isSafeInteger(body.revision) && body.revision >= 0,
           "Provide the current revision (0 for a new chat).",
         );
-        const messages = validateMessages(body.messages);
+        const messages = validateMessages(body.messages, owner.role);
         // Re-read after the asynchronous body read to detect concurrent saves/deletes.
         const current = db.prepare("SELECT * FROM chats WHERE id=?").get(id);
         if (current && current.user_id !== owner.id)

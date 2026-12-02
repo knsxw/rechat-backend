@@ -545,3 +545,26 @@ test("saved source references are canonical and exclude disabled knowledge", asy
   assert.equal(result.chat.messages[1].sources[0].url,"https://relyride.com/");
   assert.doesNotMatch(result.chat.messages[1].sources[0].text,/Fake/);
 });
+
+ test("roles migrate safely, cannot be self-assigned, and update existing sessions", async t => {
+  const dir=mkdtempSync(join(tmpdir(),"rechat-roles-")); t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const path=join(dir,"db.sqlite");
+  const legacy=new DatabaseSync(path);
+  legacy.exec("CREATE TABLE users (id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,salt TEXT NOT NULL,password_hash TEXT NOT NULL,created INTEGER NOT NULL); INSERT INTO users VALUES ('legacy','legacy@example.com','salt','hash',1); PRAGMA user_version=1;"); legacy.close();
+  let observed=[];
+  const {request,register}=await start(t,{databasePath:path,openaiApiKey:"test",answerFetch:async(url,init)=>{
+   observed=JSON.parse(JSON.parse(init.body).input).catalog.map(e=>e.id);
+   return {ok:true,json:async()=>({status:"completed",output:[{type:"message",content:[{type:"output_text",text:JSON.stringify({status:"answer",ids:["GOV-01"]})}]}]})};
+  }});
+  const db=new DatabaseSync(path); t.after(()=>db.close());
+  assert.equal(db.prepare("SELECT role FROM users WHERE id='legacy'").get().role,"normal");
+  const rejected=await request("/auth/register",{method:"POST",body:{email:"spoof@example.com",password,role:"caretaker"}});assert.equal(rejected.status,400);
+  const account=await register();assert.equal((await account.response.json()).user.role,"normal");
+  const ask=cookie=>request("/answers",{method:"POST",cookie,body:{question:"elderly allowance",language:"en",role:"caretaker"}});
+  for(const cookie of [undefined,account.cookie]) { const response=await ask(cookie); assert.equal((await response.json()).status,"unsupported"); assert.ok(!observed.includes("GOV-01")); }
+  const cli=role=>spawnSync(process.execPath,["scripts/set-role.js",account.email,role],{env:{...process.env,DATABASE_PATH:path},encoding:"utf8"});
+  assert.equal(cli("caretaker").status,0);
+  assert.equal((await (await request("/auth/me",{cookie:account.cookie})).json()).user.role,"caretaker");
+  const answer=await (await ask(account.cookie)).json();assert.equal(answer.status,"answer");assert.equal(answer.topic,"government");assert.equal(answer.sources[0].reviewedAt,"2026-12-02");
+  assert.equal(cli("normal").status,0);assert.equal((await (await ask(account.cookie)).json()).status,"unsupported");
+ });

@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "id": "GOV-01",
+      "title": "Department of Older Persons — elderly allowance",
+      "url": "https://www.dop.go.th/th/faq/view=967",
+      "en": "The Department of Older Persons lists monthly elderly allowance rates of THB 600 for ages 60–69, THB 700 for 70–79, THB 800 for 80–89, and THB 1,000 for 90 and over. These are published rates, not confirmation of an individual’s eligibility. Confirm current entitlement with the responsible local authority.",
+      "th": "กรมกิจการผู้สูงอายุระบุอัตราเบี้ยยังชีพรายเดือน: อายุ 60–69 ปี 600 บาท, 70–79 ปี 700 บาท, 80–89 ปี 800 บาท และ 90 ปีขึ้นไป 1,000 บาท อัตรานี้ไม่ใช่การยืนยันสิทธิรายบุคคล กรุณาตรวจสอบสิทธิปัจจุบันกับหน่วยงานท้องถิ่นที่รับผิดชอบ",
+      "enabled": true,
+      "reviewedAt": "2026-12-02",
+      "expiresAt": "2027-03-02"
+    },
+    {
+      "id": "GOV-02",
+      "title": "Department of Older Persons — allowance enquiries",
+      "url": "https://www.dop.go.th/th/faq/view=967",
+      "en": "For elderly allowance enquiries, contact the authority where the older person is registered: the district office in Bangkok, or the municipality/subdistrict administrative organization elsewhere. The authority can confirm current requirements and individual eligibility.",
+      "th": "สอบถามเบี้ยยังชีพผู้สูงอายุกับหน่วยงานที่ลงทะเบียนไว้: ในกรุงเทพฯ ติดต่อสำนักงานเขต ส่วนพื้นที่อื่นติดต่อเทศบาลหรือองค์การบริหารส่วนตำบล หน่วยงานจะตรวจสอบเงื่อนไขปัจจุบันและสิทธิรายบุคคลให้ได้",
+      "enabled": true,
+      "reviewedAt": "2026-12-02",
+      "expiresAt": "2027-03-02"
+    },
+    {
+      "id": "GOV-03",
+      "title": "Bangkok Metropolitan Administration — allowance confirmation",
+      "url": "https://gov.bangkok.go.th/ServiceDetail?id=8386002e-d892-4975-ad48-7f06332310a8",
+      "en": "For Bangkok residents, the official service guide lists the district office’s Community Development and Social Welfare Section and BMA OSS online as channels for confirming elderly allowance entitlement. This entry applies to Bangkok only. Contact the district office to check documents and current conditions; REChat cannot submit applications or determine eligibility.",
+      "th": "สำหรับผู้มีทะเบียนบ้านในกรุงเทพฯ คู่มือบริการระบุช่องทางยืนยันสิทธิเบี้ยยังชีพผู้สูงอายุที่ฝ่ายพัฒนาชุมชนและสวัสดิการสังคมของสำนักงานเขต และระบบออนไลน์ BMA OSS ข้อมูลนี้ใช้เฉพาะกรุงเทพฯ กรุณาสอบถามสำนักงานเขตเรื่องเอกสารและเงื่อนไขปัจจุบัน REChat ไม่สามารถยื่นคำขอหรือตัดสินสิทธิได้",
+      "enabled": true,
+      "reviewedAt": "2026-12-02",
+      "expiresAt": "2027-03-02"
+    }
+  ]
+}
